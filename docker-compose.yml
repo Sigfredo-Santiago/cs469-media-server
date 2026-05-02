@@ -1,0 +1,38 @@
+# Brings up the primary + backup media servers on ports 4433/4434.
+# Both containers share the same certificates (baked in at image build)
+# and serve from the same music directory (mounted from the host so the
+# two instances see an identical file set — which is what the proposal
+# describes under replication).
+#
+# Start both servers:
+#     docker compose up --build
+#
+# Run the client from the host against them:
+#     ./media-client localhost:4433 4434
+#
+# Kill the primary to demonstrate transparent failover:
+#     docker compose stop media-server-primary
+
+services:
+  media-server-primary:
+    build: .
+    image: media-server:latest
+    container_name: media-server-primary
+    command: ["4433"]
+    ports:
+      - "4433:4433"
+    volumes:
+      - ./music:/app/music:ro
+    restart: "no"
+
+  media-server-backup:
+    image: media-server:latest
+    depends_on:
+      - media-server-primary
+    container_name: media-server-backup
+    command: ["4434"]
+    ports:
+      - "4434:4434"
+    volumes:
+      - ./music:/app/music:ro
+    restart: "no"
